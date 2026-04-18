@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-gray-950">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlantMedi - IoT Plant Monitoring</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              fontFamily: {
+                sans: ['Inter', 'sans-serif'],
+              },
+              colors: {
+                primary: '#22c55e',
+                'primary-dark': '#16a34a',
+                accent: '#4ade80',
+              },
+            },
+          },
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+
+        .glass-card {
+          background: linear-gradient(135deg, rgba(30, 40, 30, 0.8) 0%, rgba(20, 30, 20, 0.6) 100%);
+          backdrop-filter: blur(12px);
+          border: 1px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .page { display: none; }
+        .page.active { display: block; }
+
+        @keyframes float {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-20px); }
+        }
+
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.7; transform: scale(1.1); }
+        }
+
+        .animate-float-1 { animation: float 6s ease-in-out infinite; }
+        .animate-float-2 { animation: float 8s ease-in-out infinite 1s; }
+        .animate-float-3 { animation: float 7s ease-in-out infinite 2s; }
+        .animate-fadeIn { animation: fadeIn 0.6s ease forwards; }
+        .animate-spin { animation: spin 1s linear infinite; }
+        .animate-pulse-custom { animation: pulse 2s ease-in-out infinite; }
+
+        .upload-area.has-image .upload-content { display: none; }
+        .upload-area.has-image .image-preview { display: block; }
+        .image-preview { display: none; }
+
+        .result-area { display: none; }
+        .result-area.active { display: block; }
+
+        .mobile-menu { display: none; }
+        .mobile-menu.active { display: flex; }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+<!-- Navbar -->
+<nav class="fixed top-0 left-0 right-0 z-50 bg-gray-950/80 backdrop-blur-lg border-b border-gray-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+            <a href="#" onclick="showPage('home')" class="flex items-center gap-2 text-primary font-bold text-xl">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22c4-4 8-7.5 8-12a8 8 0 1 0-16 0c0 4.5 4 8 8 12z"/>
+                    <path d="M12 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>
+                </svg>
+                <span>PlantMedi</span>
+            </a>
+
+            <!-- Mobile menu button -->
+            <button onclick="toggleMobileMenu()" class="md:hidden p-2 text-gray-400 hover:text-white">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="6" x2="21" y2="6"/>
+                    <line x1="3" y1="12" x2="21" y2="12"/>
+                    <line x1="3" y1="18" x2="21" y2="18"/>
+                </svg>
+            </button>
+
+            <!-- Desktop nav -->
+            <ul class="hidden md:flex items-center gap-8">
+                <li><a href="#" data-page="home" onclick="showPage('home')" class="nav-link text-white font-medium hover:text-primary transition-colors">Home</a></li>
+                <li><a href="#" data-page="dashboard" onclick="showPage('dashboard')" class="nav-link text-gray-400 font-medium hover:text-primary transition-colors">Dashboard</a></li>
+                <li><a href="#" data-page="ai-detection" onclick="showPage('ai-detection')" class="nav-link text-gray-400 font-medium hover:text-primary transition-colors">AI Detection</a></li>
+                <li><a href="#" data-page="add-plant" onclick="showPage('add-plant')" class="nav-link text-gray-400 font-medium hover:text-primary transition-colors">Add Plant</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Mobile Menu -->
+<div id="mobileMenu" class="mobile-menu fixed top-16 left-0 right-0 bg-gray-900 border-b border-gray-800 flex-col p-4 gap-2 z-40">
+    <a href="#" onclick="showPage('home'); toggleMobileMenu();" class="block py-3 px-4 text-gray-300 hover:text-primary hover:bg-gray-800 rounded-lg transition-colors">Home</a>
+    <a href="#" onclick="showPage('dashboard'); toggleMobileMenu();" class="block py-3 px-4 text-gray-300 hover:text-primary hover:bg-gray-800 rounded-lg transition-colors">Dashboard</a>
+    <a href="#" onclick="showPage('ai-detection'); toggleMobileMenu();" class="block py-3 px-4 text-gray-300 hover:text-primary hover:bg-gray-800 rounded-lg transition-colors">AI Detection</a>
+    <a href="#" onclick="showPage('add-plant'); toggleMobileMenu();" class="block py-3 px-4 text-gray-300 hover:text-primary hover:bg-gray-800 rounded-lg transition-colors">Add Plant</a>
+</div>
+
+<!-- Main Content -->
+<main class="pt-16">
+    <!-- Home Page -->
+    <section id="home" class="page active">
+        <div class="min-h-[calc(100vh-4rem)] flex flex-col lg:flex-row items-center justify-center gap-12 px-4 sm:px-6 lg:px-8 py-12">
+            <div class="flex-1 max-w-xl text-center lg:text-left">
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-6">
+                    Smart Plant Care with <span class="text-primary">AI & IoT</span>
+                </h1>
+                <p class="text-lg text-gray-400 mb-8">
+                    Monitor your plants in real-time, detect diseases with AI, and automate watering with our intelligent system.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                    <button onclick="showPage('dashboard')" class="px-8 py-3 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl transition-all transform hover:scale-105">
+                        View Dashboard
+                    </button>
+                    <button onclick="showPage('ai-detection')" class="px-8 py-3 border-2 border-primary text-primary hover:bg-primary hover:text-white font-semibold rounded-xl transition-all">
+                        Try AI Detection
+                    </button>
+                </div>
+            </div>
+
+            <div class="relative w-80 h-80 lg:w-96 lg:h-96">
+                <div class="animate-float-1 absolute top-0 left-1/2 -translate-x-1/2 glass-card rounded-2xl p-4 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                        </svg>
+                    </div>
+                    <span class="text-sm font-medium">Moisture: 65%</span>
+                </div>
+                <div class="animate-float-2 absolute top-1/2 left-0 glass-card rounded-2xl p-4 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-green-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M12 16v-4"/>
+                            <path d="M12 8h.01"/>
+                        </svg>
+                    </div>
+                    <span class="text-sm font-medium">AI Healthy</span>
+                </div>
+                <div class="animate-float-3 absolute bottom-0 right-0 glass-card rounded-2xl p-4 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22c4-4 8-7.5 8-12a8 8 0 1 0-16 0c0 4.5 4 8 8 12z"/>
+                        </svg>
+                    </div>
+                    <span class="text-sm font-medium">Pump Ready</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="glass-card rounded-2xl p-8 text-center hover:border-primary/40 transition-colors">
+                    <div class="w-16 h-16 mx-auto mb-6 rounded-full bg-primary/20 flex items-center justify-center">
+                        <svg class="w-8 h-8 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Real-time Monitoring</h3>
+                    <p class="text-gray-400">Track soil moisture levels with IoT sensors connected to your plants 24/7.</p>
+                </div>
+                <div class="glass-card rounded-2xl p-8 text-center hover:border-primary/40 transition-colors">
+                    <div class="w-16 h-16 mx-auto mb-6 rounded-full bg-primary/20 flex items-center justify-center">
+                        <svg class="w-8 h-8 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">AI Disease Detection</h3>
+                    <p class="text-gray-400">Upload plant images and let our AI identify diseases with high accuracy.</p>
+                </div>
+                <div class="glass-card rounded-2xl p-8 text-center hover:border-primary/40 transition-colors">
+                    <div class="w-16 h-16 mx-auto mb-6 rounded-full bg-primary/20 flex items-center justify-center">
+                        <svg class="w-8 h-8 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                            <line x1="3" y1="6" x2="21" y2="6"/>
+                            <path d="M16 10a4 4 0 0 1-8 0"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-3">Smart Pump Control</h3>
+                    <p class="text-gray-400">Remotely control water pumps to keep your plants perfectly hydrated.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dashboard Page -->
+    <section id="dashboard" class="page">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold mb-2">Plant Dashboard</h2>
+                <p class="text-gray-400">Monitor all your plants in one place</p>
+            </div>
+            <div id="plantsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Plants will be rendered here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Plant Detail Page -->
+    <section id="plant-detail" class="page">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <button onclick="showPage('dashboard')" class="flex items-center gap-2 text-gray-400 hover:text-white mb-8 transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Back to Dashboard
+            </button>
+
+            <div class="glass-card rounded-2xl p-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-gray-700">
+                    <h2 id="detailPlantName" class="text-2xl font-bold">Rose</h2>
+                    <span id="detailPlantId" class="text-sm text-gray-400 bg-gray-800 px-4 py-2 rounded-full">PLANT123</span>
+                </div>
+
+                <div class="grid sm:grid-cols-3 gap-6 mb-8">
+                    <div class="flex items-center gap-4 bg-gray-800/50 rounded-xl p-4">
+                        <div class="w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center">
+                            <svg class="w-6 h-6 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-400">Moisture Level</p>
+                            <p id="detailMoisture" class="text-xl font-bold">45%</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4 bg-gray-800/50 rounded-xl p-4">
+                        <div id="detailStatusIcon" class="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
+                            <svg class="w-6 h-6 text-green-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                <polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-400">Water Status</p>
+                            <span id="detailStatus" class="inline-block px-3 py-1 text-sm font-medium rounded-full bg-green-500/20 text-green-400">OK</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4 bg-gray-800/50 rounded-xl p-4">
+                        <div class="w-12 h-12 rounded-full bg-purple-500/20 flex items-center justify-center">
+                            <svg class="w-6 h-6 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polyline points="12 6 12 12 16 14"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-400">Last Updated</p>
+                            <p id="detailTimestamp" class="text-lg font-semibold">2026-04-14</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <label class="block text-sm text-gray-400 mb-2">Moisture Level</label>
+                    <div class="h-4 bg-gray-800 rounded-full overflow-hidden">
+                        <div id="moistureFill" class="h-full bg-gradient-to-r from-primary to-accent rounded-full transition-all duration-500" style="width: 45%"></div>
+                    </div>
+                </div>
+
+                <div class="border-t border-gray-700 pt-8">
+                    <h3 class="text-lg font-semibold mb-4">Pump Control</h3>
+                    <div id="pumpStatus" class="flex items-center gap-3 mb-6 p-4 bg-gray-800/50 rounded-xl">
+                        <span id="pumpIndicator" class="w-4 h-4 rounded-full bg-gray-600"></span>
+                        <span id="pumpStatusText" class="text-gray-300">Pump is OFF</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button onclick="togglePump(true)" class="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl transition-all">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3"/>
+                            </svg>
+                            Turn Pump ON
+                        </button>
+                        <button onclick="togglePump(false)" class="flex-1 flex items-center justify-center gap-2 px-6 py-3 border-2 border-gray-600 hover:border-gray-500 text-gray-300 font-semibold rounded-xl transition-all">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="6" y="4" width="4" height="16"/>
+                                <rect x="14" y="4" width="4" height="16"/>
+                            </svg>
+                            Turn Pump OFF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI Detection Page -->
+    <section id="ai-detection" class="page">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="mb-8 text-center">
+                <h2 class="text-3xl font-bold mb-2">AI Disease Detection</h2>
+                <p class="text-gray-400">Upload a plant image to detect potential diseases</p>
+            </div>
+
+            <div class="glass-card rounded-2xl p-8">
+                <div class="flex items-center gap-2 text-primary mb-6">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 16v-4"/>
+                        <path d="M12 8h.01"/>
+                    </svg>
+                    <span class="text-sm font-medium">Powered by Plant.id AI</span>
+                </div>
+
+                <div id="uploadArea" onclick="document.getElementById('imageInput').click()" class="upload-area border-2 border-dashed border-gray-600 hover:border-primary rounded-2xl p-12 text-center cursor-pointer transition-colors mb-6">
+                    <input type="file" id="imageInput" accept="image/*" hidden onchange="handleImageUpload(event)">
+                    <div class="upload-content">
+                        <svg class="w-12 h-12 mx-auto mb-4 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        <p class="text-gray-300 mb-2">Click or drag to upload an image</p>
+                        <span class="text-sm text-gray-500">Supports JPG, PNG, WEBP</span>
+                    </div>
+                    <img id="imagePreview" class="image-preview max-w-full max-h-80 mx-auto rounded-xl object-contain" alt="Preview">
+                </div>
+
+                <button id="detectBtn" onclick="detectDisease()" disabled class="w-full flex items-center justify-center gap-2 px-6 py-4 bg-primary hover:bg-primary-dark disabled:bg-gray-700 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    Detect Disease
+                </button>
+
+                <div id="resultArea" class="result-area mt-8 pt-8 border-t border-gray-700">
+                    <div class="flex items-center gap-3 mb-6">
+                        <svg class="w-6 h-6 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                        <h3 class="text-xl font-semibold">Analysis Complete</h3>
+                    </div>
+                    <div id="diseasesList" class="space-y-4">
+                        <!-- Results rendered here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Add Plant Page -->
+    <section id="add-plant" class="page">
+        <div class="max-w-lg mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="mb-8 text-center">
+                <h2 class="text-3xl font-bold mb-2">Add New Plant</h2>
+                <p class="text-gray-400">Register a new plant to start monitoring</p>
+            </div>
+
+            <form id="addPlantForm" onsubmit="addPlant(event)" class="glass-card rounded-2xl p-8">
+                <div class="mb-6">
+                    <label for="plantName" class="block text-sm font-medium text-gray-300 mb-2">Plant Name</label>
+                    <input type="text" id="plantName" placeholder="Enter plant name (e.g., Rose, Tomato)" required class="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-primary transition-colors">
+                </div>
+                <button type="submit" class="w-full flex items-center justify-center gap-2 px-6 py-4 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl transition-all">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    Add Plant
+                </button>
+            </form>
+
+            <div id="successCard" class="glass-card rounded-2xl p-8 text-center hidden">
+                <div class="w-16 h-16 mx-auto mb-6 rounded-full bg-primary/20 flex items-center justify-center">
+                    <svg class="w-8 h-8 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold mb-2">Plant Added Successfully!</h3>
+                <p class="text-gray-400 mb-6">Use the following Plant ID in your ESP32 device:</p>
+                <div class="flex items-center justify-center gap-3 bg-gray-800 px-6 py-4 rounded-xl mb-6">
+                    <span id="generatedPlantId" class="text-lg font-mono font-bold text-primary">PLANT_XXXXX</span>
+                    <button onclick="copyPlantId()" class="p-2 text-gray-400 hover:text-primary transition-colors">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                    </button>
+                </div>
+                <button onclick="resetAddPlantForm()" class="px-6 py-3 border-2 border-gray-600 hover:border-gray-500 text-gray-300 font-semibold rounded-xl transition-all">
+                    Add Another Plant
+                </button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    // Sample plant data
+    var plants = [
+      { plantId: "PLANT001", plantName: "Rose", moistureValue: 45, waterStatus: "OK", timestamp: "2026-04-14 10:30" },
+      { plantId: "PLANT002", plantName: "Tomato", moistureValue: 28, waterStatus: "LOW", timestamp: "2026-04-14 10:25" },
+      { plantId: "PLANT003", plantName: "Basil", moistureValue: 72, waterStatus: "HIGH", timestamp: "2026-04-14 10:28" },
+      { plantId: "PLANT004", plantName: "Lavender", moistureValue: 55, waterStatus: "OK", timestamp: "2026-04-14 10:20" },
+      { plantId: "PLANT005", plantName: "Mint", moistureValue: 62, waterStatus: "OK", timestamp: "2026-04-14 10:15" },
+      { plantId: "PLANT006", plantName: "Pepper", moistureValue: 18, waterStatus: "LOW", timestamp: "2026-04-14 10:10" }
+    ];
+
+    var currentPlant = null;
+    var pumpIsOn = false;
+    var uploadedImageData = null;
+
+    // Page Navigation
+    function showPage(pageName) {
+      document.querySelectorAll('.page').forEach(function(page) {
+        page.classList.remove('active');
+      });
+
+      var targetPage = document.getElementById(pageName);
+      if (targetPage) {
+        targetPage.classList.add('active');
+      }
+
+      document.querySelectorAll('.nav-link').forEach(function(link) {
+        link.classList.remove('text-white');
+        link.classList.add('text-gray-400');
+        if (link.dataset.page === pageName) {
+          link.classList.remove('text-gray-400');
+          link.classList.add('text-white');
+        }
+      });
+
+      if (pageName === 'dashboard') {
+        renderPlants();
+      }
+    }
+
+    // Mobile Menu Toggle
+    function toggleMobileMenu() {
+      var mobileMenu = document.getElementById('mobileMenu');
+      mobileMenu.classList.toggle('active');
+    }
+
+    // Render Plants Grid
+    function renderPlants() {
+      var grid = document.getElementById('plantsGrid');
+      var html = '';
+
+      plants.forEach(function(plant) {
+        var statusColor = plant.waterStatus === 'LOW' ? 'red' : plant.waterStatus === 'HIGH' ? 'blue' : 'green';
+        var statusBg = plant.waterStatus === 'LOW' ? 'bg-red-500/20 text-red-400' : plant.waterStatus === 'HIGH' ? 'bg-blue-500/20 text-blue-400' : 'bg-green-500/20 text-green-400';
+
+        html += '<div class="glass-card rounded-2xl p-6 cursor-pointer hover:border-primary/40 transition-all" onclick="viewPlantDetails(\'' + plant.plantId + '\')">' +
+          '<div class="flex items-center justify-between mb-6">' +
+            '<h3 class="text-xl font-semibold">' + plant.plantName + '</h3>' +
+            '<span class="text-xs text-gray-500 bg-gray-800 px-3 py-1 rounded-full">' + plant.plantId + '</span>' +
+          '</div>' +
+          '<div class="space-y-4">' +
+            '<div class="flex items-center gap-3">' +
+              '<div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">' +
+                '<svg class="w-5 h-5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>' +
+              '</div>' +
+              '<div class="flex-1">' +
+                '<p class="text-xs text-gray-400">Moisture</p>' +
+                '<p class="font-semibold">' + plant.moistureValue + '%</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-3">' +
+              '<div class="w-10 h-10 rounded-full bg-' + statusColor + '-500/20 flex items-center justify-center">' +
+                '<svg class="w-5 h-5 text-' + statusColor + '-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>' +
+              '</div>' +
+              '<div class="flex-1">' +
+                '<p class="text-xs text-gray-400">Status</p>' +
+                '<span class="inline-block px-2 py-1 text-xs font-medium rounded-full ' + statusBg + '">' + plant.waterStatus + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-3">' +
+              '<div class="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">' +
+                '<svg class="w-5 h-5 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' +
+              '</div>' +
+              '<div class="flex-1">' +
+                '<p class="text-xs text-gray-400">Updated</p>' +
+                '<p class="text-sm">' + plant.timestamp + '</p>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<button class="w-full mt-6 px-4 py-2 bg-primary/20 hover:bg-primary/30 text-primary font-medium rounded-xl transition-colors">View Details</button>' +
+        '</div>';
+      });
+
+      grid.innerHTML = html;
+    }
+
+    // View Plant Details
+    function viewPlantDetails(plantId) {
+      currentPlant = plants.find(function(p) { return p.plantId === plantId; });
+      if (!currentPlant) return;
+
+      document.getElementById('detailPlantName').textContent = currentPlant.plantName;
+      document.getElementById('detailPlantId').textContent = currentPlant.plantId;
+      document.getElementById('detailMoisture').textContent = currentPlant.moistureValue + '%';
+      document.getElementById('detailTimestamp').textContent = currentPlant.timestamp;
+      document.getElementById('moistureFill').style.width = currentPlant.moistureValue + '%';
+
+      var statusEl = document.getElementById('detailStatus');
+      var statusBg = currentPlant.waterStatus === 'LOW' ? 'bg-red-500/20 text-red-400' : currentPlant.waterStatus === 'HIGH' ? 'bg-blue-500/20 text-blue-400' : 'bg-green-500/20 text-green-400';
+      statusEl.className = 'inline-block px-3 py-1 text-sm font-medium rounded-full ' + statusBg;
+      statusEl.textContent = currentPlant.waterStatus;
+
+      pumpIsOn = false;
+      updatePumpUI();
+      showPage('plant-detail');
+    }
+
+    // Toggle Pump
+    function togglePump(turnOn) {
+      pumpIsOn = turnOn;
+      updatePumpUI();
+    }
+
+    function updatePumpUI() {
+      var indicator = document.getElementById('pumpIndicator');
+      var statusText = document.getElementById('pumpStatusText');
+
+      if (pumpIsOn) {
+        indicator.className = 'w-4 h-4 rounded-full bg-primary animate-pulse-custom';
+        statusText.textContent = 'Pump is ON - Watering in progress...';
+      } else {
+        indicator.className = 'w-4 h-4 rounded-full bg-gray-600';
+        statusText.textContent = 'Pump is OFF';
+      }
+    }
+
+    // Image Upload Handler
+    function handleImageUpload(event) {
+      var file = event.target.files[0];
+      if (!file) return;
+
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        uploadedImageData = e.target.result;
+        document.getElementById('imagePreview').src = uploadedImageData;
+        document.getElementById('uploadArea').classList.add('has-image');
+        document.getElementById('detectBtn').disabled = false;
+        document.getElementById('resultArea').classList.remove('active');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Detect Disease
+    function detectDisease() {
+      var detectBtn = document.getElementById('detectBtn');
+      var resultArea = document.getElementById('resultArea');
+
+      if (!uploadedImageData) {
+        alert('Please upload an image first');
+        return;
+      }
+
+      detectBtn.disabled = true;
+      detectBtn.innerHTML = '<svg class="w-5 h-5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-dasharray="30" stroke-dashoffset="10"/></svg> Analyzing with Plant.id AI...';
+
+      fetch('/api/detect-disease', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: uploadedImageData })
+      })
+      .then(function(response) { return response.json(); })
+      .then(function(data) {
+        if (data.error) throw new Error(data.error);
+        displayDiseaseResults(data);
+      })
+      .catch(function(error) {
+        console.error('Disease detection error:', error);
+        alert('Error analyzing image: ' + error.message);
+      })
+      .finally(function() {
+        detectBtn.disabled = false;
+        detectBtn.innerHTML = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Detect Disease';
+      });
+    }
+
+    // Display disease detection results
+    function displayDiseaseResults(data) {
+      var diseasesList = document.getElementById('diseasesList');
+      var html = '';
+
+      if (data.plantName) {
+        html += '<div class="glass-card rounded-xl p-6 text-center">' +
+          '<p class="text-sm text-gray-400 mb-2">Detected Plant</p>' +
+          '<p class="text-2xl font-bold text-primary">' + data.plantName + '</p>' +
+        '</div>';
+      }
+
+      var healthClass = data.isHealthy ? 'border-green-500/40' : 'border-red-500/40';
+      var healthIcon = data.isHealthy ? '<span class="text-2xl text-green-400">&#10003;</span>' : '<span class="text-2xl text-red-400">&#9888;</span>';
+      var healthText = data.isHealthy ? 'Plant appears healthy' : 'Potential issues detected';
+      var barColor = data.isHealthy ? 'from-green-500 to-emerald-400' : 'from-red-500 to-orange-400';
+
+      html += '<div class="glass-card rounded-xl p-6 ' + healthClass + '">' +
+        '<div class="flex items-center gap-3 mb-4">' + healthIcon + '<span class="font-semibold">' + healthText + '</span></div>' +
+        '<div class="h-2 bg-gray-800 rounded-full overflow-hidden mb-2">' +
+          '<div class="h-full bg-gradient-to-r ' + barColor + ' rounded-full transition-all" style="width: ' + data.healthProbability + '%"></div>' +
+        '</div>' +
+        '<p class="text-sm text-gray-400">' + data.healthProbability + '% confidence</p>' +
+      '</div>';
+
+      if (data.diseases && data.diseases.length > 0) {
+        data.diseases.forEach(function(disease, index) {
+          var isHealthy = disease.name.toLowerCase().indexOf('healthy') !== -1;
+          var cardClass = isHealthy ? 'border-green-500/30' : '';
+          var probColor = isHealthy ? 'text-green-400' : 'text-orange-400';
+          var fillColor = isHealthy ? 'from-green-500 to-emerald-400' : 'from-red-500 to-orange-400';
+
+          html += '<div class="glass-card rounded-xl p-6 ' + cardClass + ' animate-fadeIn" style="animation-delay: ' + (index * 0.1) + 's">' +
+            '<div class="flex items-center justify-between mb-3">' +
+              '<h4 class="font-semibold">' + disease.name + '</h4>' +
+              '<span class="text-xl font-bold ' + probColor + '">' + disease.probability + '%</span>' +
+            '</div>' +
+            '<div class="h-2 bg-gray-800 rounded-full overflow-hidden mb-4">' +
+              '<div class="h-full bg-gradient-to-r ' + fillColor + ' rounded-full" style="width: ' + disease.probability + '%"></div>' +
+            '</div>' +
+            '<p class="text-sm text-gray-400 mb-4">' + disease.description + '</p>';
+
+          if (!isHealthy && disease.treatment) {
+            html += '<div class="bg-gray-800/50 p-4 rounded-xl border-l-4 border-primary">' +
+              '<h5 class="text-sm font-medium text-primary mb-2">Recommended Treatment</h5>' +
+              '<p class="text-sm text-gray-300">' + disease.treatment + '</p>' +
+            '</div>';
+          }
+
+          html += '</div>';
+        });
+      }
+
+      diseasesList.innerHTML = html;
+      document.getElementById('resultArea').classList.add('active');
+    }
+
+    // Add Plant
+    function addPlant(event) {
+      event.preventDefault();
+
+      var plantName = document.getElementById('plantName').value.trim();
+      if (!plantName) return;
+
+      var plantId = 'PLANT' + Math.random().toString(36).substring(2, 7).toUpperCase();
+
+      var newPlant = {
+        plantId: plantId,
+        plantName: plantName,
+        moistureValue: 50,
+        waterStatus: "OK",
+        timestamp: new Date().toISOString().split('T')[0] + ' ' + new Date().toTimeString().split(' ')[0].substring(0, 5)
+      };
+
+      plants.push(newPlant);
+
+      document.getElementById('generatedPlantId').textContent = plantId;
+      document.getElementById('addPlantForm').classList.add('hidden');
+      document.getElementById('successCard').classList.remove('hidden');
+    }
+
+    // Copy Plant ID
+    function copyPlantId() {
+      var plantId = document.getElementById('generatedPlantId').textContent;
+      navigator.clipboard.writeText(plantId).then(function() {
+        alert('Plant ID copied to clipboard!');
+      });
+    }
+
+    // Reset Add Plant Form
+    function resetAddPlantForm() {
+      document.getElementById('plantName').value = '';
+      document.getElementById('addPlantForm').classList.remove('hidden');
+      document.getElementById('successCard').classList.add('hidden');
+    }
+
+    // Drag and drop support
+    document.addEventListener('DOMContentLoaded', function() {
+      var uploadArea = document.getElementById('uploadArea');
+
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function(eventName) {
+        uploadArea.addEventListener(eventName, function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }, false);
+      });
+
+      ['dragenter', 'dragover'].forEach(function(eventName) {
+        uploadArea.addEventListener(eventName, function() {
+          uploadArea.classList.add('border-primary');
+        }, false);
+      });
+
+      ['dragleave', 'drop'].forEach(function(eventName) {
+        uploadArea.addEventListener(eventName, function() {
+          uploadArea.classList.remove('border-primary');
+        }, false);
+      });
+
+      uploadArea.addEventListener('drop', function(e) {
+        var files = e.dataTransfer.files;
+        if (files.length > 0) {
+          document.getElementById('imageInput').files = files;
+          handleImageUpload({ target: { files: files } });
+        }
+      }, false);
+    });
+</script>
+</body>
+</html>
